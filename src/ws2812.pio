@@ -2,8 +2,10 @@
 ; ws2812.pio — WS2812 NeoPixel PIO program
 ; Author: Sasha Sam
 ;
-; WS2812 / NeoPixel PIO driver
-; Adapted from the Raspberry Pi Pico SDK examples.
+; Timing constants (T1, T2, T3) and PIO bit-bang structure adapted from:
+;   Raspberry Pi Pico SDK examples
+;   https://github.com/raspberrypi/pico-examples/tree/master/pio/ws2812
+;   Copyright (c) 2020 Raspberry Pi (Trading) Ltd. — BSD 3-Clause License
 ;
 ; Each bit takes T1+T2+T3 = 10 PIO clock cycles.
 ; Set clkdiv = sys_clk / (10 * 800000) for 800 kHz data rate.
