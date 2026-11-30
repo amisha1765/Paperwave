@@ -3,17 +3,47 @@
 
 #include "pico/stdlib.h"
 #include "hardware/gpio.h"
+#include "hardware/spi.h"
 #include "neopixel.h"
 
-// ─── TODO (Lisa): replace with #include "tft.h" ───────────────────────────
-static inline void tft_init(void)                        {}
-static inline void tft_show_boot_screen(void)            {}
-static inline void tft_show_menu(int selected)           {}
-static inline void tft_show_reading(int page, int total) {}
-static inline void tft_show_audio(int time_s, int total_s, int paused) {}
+// ─── TFT (Lisa) ───────────────────────────────────────────────────────────
+// TODO (Lisa): delete stubs below and add #include "tft.h" once tft_temp
+//              is converted to a proper tft.c / tft.h
+//
+// Real functions from Lisa's tft_temp:
+//   tft_init(), tft_command(), tft_data(), tft_fill(), tft_partial_window()
+//   tft_partial_image(), tft_page_sel()
+//
+// !! PIN CONFLICT: SD card uses SCK=10, Lisa's TFT uses CS=10.
+//    Lisa and Amisha need to reconcile pin assignments before this builds. !!
+
+#define TFT_SCK  18
+#define TFT_MOSI 19
+#define TFT_CS   10
+#define TFT_DC   11
+#define TFT_RST  12
+
+static void tft_spi_init(void) {
+    spi_init(spi0, 10 * 1000 * 1000);
+    spi_set_format(spi0, 8, SPI_CPOL_0, SPI_CPHA_0, SPI_MSB_FIRST);
+    gpio_set_function(TFT_SCK,  GPIO_FUNC_SPI);
+    gpio_set_function(TFT_MOSI, GPIO_FUNC_SPI);
+    gpio_init(TFT_CS);  gpio_set_dir(TFT_CS,  GPIO_OUT); gpio_put(TFT_CS,  1);
+    gpio_init(TFT_DC);  gpio_set_dir(TFT_DC,  GPIO_OUT);
+    gpio_init(TFT_RST); gpio_set_dir(TFT_RST, GPIO_OUT);
+}
+
+static inline void tft_init(void)                                         {}
+static inline void tft_fill(uint16_t color)                               {}
+static inline void tft_page_sel(void)                                     {}
+// TODO (Lisa): add tft_show_reading(page, total) for text display
+// TODO (Lisa): add tft_show_audio(elapsed_s, total_s, paused) for audio screen
+static inline void tft_show_reading(int page, int total)                  {}
+static inline void tft_show_audio(int elapsed_s, int total_s, int paused) {}
 // ──────────────────────────────────────────────────────────────────────────
 
-// ─── TODO (Amisha): replace with #include "audio.h" ───────────────────────
+// ─── Audio (Amisha) ───────────────────────────────────────────────────────
+// TODO (Amisha): delete stubs below and add #include "audio.h"
 static inline bool audio_init(void)             { return true; }
 static inline bool audio_load(const char *path) { return true; }
 static inline void audio_play(void)             {}
@@ -25,7 +55,8 @@ static inline void audio_seek_ms(int delta_ms)  {}
 static inline void audio_set_volume(int delta)  {}
 // ──────────────────────────────────────────────────────────────────────────
 
-// ─── TODO (Youngeun): confirm actual GPIO pins for buttons ─────────────────
+// ─── Buttons ──────────────────────────────────────────────────────────────
+// TODO (Youngeun): confirm actual GPIO pins
 #define BTN_LEFT    2
 #define BTN_RIGHT   3
 #define BTN_UP      4
@@ -33,20 +64,18 @@ static inline void audio_set_volume(int delta)  {}
 #define BTN_SELECT  6
 // ──────────────────────────────────────────────────────────────────────────
 
-// ─── TODO: confirm file names once SD card driver is complete ──────────────
-#define BOOK_FILE   "book.txt"
+// ─── SD card ──────────────────────────────────────────────────────────────
+// TODO: confirm file names once Amisha's driver is complete
 #define AUDIO_FILE  "audio.mp3"
-#define TOTAL_PAGES 10   // placeholder; real value comes from parsing the file
+#define TOTAL_PAGES 10  // placeholder; real value comes from parsing book file
 // ──────────────────────────────────────────────────────────────────────────
 
 typedef enum {
-    STATE_BOOT,
     STATE_MENU,
     STATE_READING,
     STATE_AUDIO,
 } AppState;
 
-// Button flags set by interrupt handler
 static volatile bool btn_left   = false;
 static volatile bool btn_right  = false;
 static volatile bool btn_up     = false;
@@ -73,26 +102,27 @@ static void buttons_init(void) {
 
 int main(void) {
     stdio_init_all();
+    tft_spi_init();   // SPI0: TFT on pins 18/19/10/11/12 (from Lisa's code)
+    tft_init();
     buttons_init();
     neopixel_init();
-    tft_init();
     audio_init();
 
-    AppState state      = STATE_BOOT;
-    int menu_selection  = 0;  // 0 = reading, 1 = audio
-    int current_page    = 0;
-    bool audio_loaded   = false;
+    AppState state     = STATE_MENU;
+    int menu_selection = 0;    // 0 = reading, 1 = audio
+    int current_page   = 0;
+    bool audio_loaded  = false;
 
-    tft_show_boot_screen();
-    sleep_ms(1500);
-    state = STATE_MENU;
+    // Boot: show book cover selection, bar off
+    tft_page_sel();
+    neopixel_clear();
 
     while (1) {
         switch (state) {
 
         // ── MENU ──────────────────────────────────────────────────────────
         case STATE_MENU:
-            tft_show_menu(menu_selection);
+            tft_page_sel();   // Lisa's book cover grid
             neopixel_clear();
 
             if (btn_up || btn_down) {
@@ -130,10 +160,10 @@ int main(void) {
                 current_page--;
                 btn_left = false;
             }
-            // TODO (Youngeun): btn_up / btn_down -> font size or brightness
+            // TODO (Youngeun): btn_up / btn_down -> brightness or font size
             if (btn_select) {
                 btn_select = false;
-                state = STATE_MENU;  // save spot and return to menu
+                state = STATE_MENU;
             }
             break;
 
