@@ -8,13 +8,8 @@
 
 int main(void)
 {
-    stdio_usb_init();
-
-    // Wait up to 3 seconds for USB serial to connect
-    for (int i = 0; i < 30; i++) {
-        if (stdio_usb_connected()) break;
-        sleep_ms(100);
-    }
+    stdio_init_all();
+    sleep_ms(2000);  // give USB serial time to connect
 
     printf("\n=== NeoPixel Test Start ===\n");
 
