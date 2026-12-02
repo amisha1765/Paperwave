@@ -55,12 +55,14 @@ static inline void audio_seek_ms(int delta_ms)  {}
 static inline void audio_set_volume(int delta)  {}
 // ──────────────────────────────────────────────────────────────────────────
 
-// ─── Buttons ──────────────────────────────────────────────────────────────
-// TODO (Youngeun): confirm actual GPIO pins
-#define BTN_LEFT    2
-#define BTN_RIGHT   3
-#define BTN_UP      4
-#define BTN_DOWN    5
+// ─── Buttons (Youngeun) ───────────────────────────────────────────────────
+// Pins confirmed from youngeun_work/buttons.h
+// Youngeun's buttons.c uses a debounced event queue — when merging, replace
+// the ISR + flag approach below with buttons_init() + buttons_get_event()
+#define BTN_UP      2
+#define BTN_DOWN    3
+#define BTN_LEFT    4
+#define BTN_RIGHT   5
 #define BTN_SELECT  6
 // ──────────────────────────────────────────────────────────────────────────
 
@@ -91,7 +93,7 @@ static void gpio_isr(uint gpio, uint32_t events) {
 }
 
 static void buttons_init(void) {
-    uint btns[] = { BTN_LEFT, BTN_RIGHT, BTN_UP, BTN_DOWN, BTN_SELECT };
+    uint btns[] = { BTN_UP, BTN_DOWN, BTN_LEFT, BTN_RIGHT, BTN_SELECT };
     for (int i = 0; i < 5; i++) {
         gpio_init(btns[i]);
         gpio_set_dir(btns[i], GPIO_IN);
