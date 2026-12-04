@@ -100,7 +100,7 @@ static inline void audio_set_volume(int delta)  {}
 // ──────────────────────────────────────────────────────────────────────────
 
 #define AUDIO_FILE  "audio.mp3"
-#define TOTAL_PAGES 10   // placeholder — real value from book parser
+#define TOTAL_PAGES 8    // placeholder — real value from book parser
 
 int main(void) {
     stdio_init_all();
